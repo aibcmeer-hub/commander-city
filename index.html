@@ -959,7 +959,10 @@
           <strong id="reminderBannerTitle">🔔 10-Day Auto-Reminder Due</strong>
           <span id="reminderBannerSub"></span>
         </div>
-        <button class="btn btn-gold" onclick="sendNextDueReminder()">💬 Send Next Reminder</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-gold" onclick="sendNextDueReminder()">💬 Send Next Reminder</button>
+          <button class="btn btn-wa" onclick="remindAllUnpaid()">📢 Remind All Unpaid</button>
+        </div>
       </div>
 
       <section class="stats-grid" id="statsGrid"></section>
@@ -1508,6 +1511,21 @@
       markReminded(h.id);
       window.open(formatWhatsAppUrl(h), '_blank', 'noopener');
       showToast(`Reminder opened for ${h.houseNumber} (${h.familyName})`);
+    }
+
+    function remindAllUnpaid() {
+      const unpaid = state.houses.filter(h => h.houseType === 'rented' && !isPaid(h.id));
+      if (unpaid.length === 0) {
+        showToast('All rented houses are paid!');
+        return;
+      }
+      unpaid.forEach((h, i) => {
+        markReminded(h.id);
+        setTimeout(() => {
+          window.open(formatWhatsAppUrl(h), '_blank', 'noopener');
+        }, i * 350);
+      });
+      showToast(`Opening WhatsApp reminders for ${unpaid.length} unpaid houses...`);
     }
 
     function renderReminderBanner() {
