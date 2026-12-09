@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Commander City — Rent Management</title>
+  <style>
+    :root {
+      --navy: #14213d;
+      --navy-deep: #0d1629;
+      --navy-light: #1f3056;
+      --gold: #f2b134;
+      --gold-hover: #e09f1f;
+      --gold-soft: rgba(242, 177, 52, 0.14);
+
+      --bg: #f4f6fa;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+
+      --blue: #2563eb;
+      --blue-soft: rgba(37, 99, 235, 0.12);
+      --blue-glow: 0 0 0 4px rgba(37, 99, 235, 0.22), 0 6px 18px rgba(37, 99, 235, 0.35);
+
+      --red: #dc2626;
+      --red-soft: rgba(220, 38, 38, 0.12);
+      --red-glow: 0 0 0 4px rgba(220, 38, 38, 0.22), 0 6px 18px rgba(220, 38, 38, 0.32);
+
+      --green: #16a34a;
+      --green-soft: rgba(22, 163, 74, 0.12);
+
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-alt: #18233d;
+      --border: #243252;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      transition: background var(--transition), color var(--transition);
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 260px;
+      background: var(--navy);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      padding: 24px 18px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      flex-shrink: 0;
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 8px 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      margin-bottom: 22px;
+    }
+
+    .brand-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--gold), #ffd166);
+      color: var(--navy);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+      box-shadow: 0 4px 14px rgba(242, 177, 52, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .brand-text span {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.65);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .nav-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition);
+      text-align: left;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+    }
+
+    .nav-btn.active {
+      background: var(--gold);
+      color: var(--navy);
+      font-weight: 700;
+    }
+
+    .sidebar-footer {
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .danger-btn {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(220, 38, 38, 0.45);
+      background: rgba(220, 38, 38, 0.14);
+      color: #fca5a5;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    .danger-btn:hover {
+      background: rgba(220, 38, 38, 0.28);
+      color: #fff;
+    }
+
+    .danger-btn.confirming {
+      background: var(--red);
+      color: #fff;
+      border-color: var(--red);
+      animation: pulse 0.9s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.02); }
+    }
+
+    /* Main Layout */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .topbar {
+      background: var(--navy);
+      color: #fff;
+      padding: 16px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .topbar-title {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .topbar-sub {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.65);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .month-picker {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--navy-light);
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .month-picker label {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.75);
+      font-weight: 600;
+    }
+
+    .month-picker input {
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .month-picker input::-webkit-calendar-picker-indicator {
+      filter: invert(1);
+      cursor: pointer;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: var(--radius-sm);
+      border: none;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition);
+      text-decoration: none;
+    }
+
+    .btn-gold {
+      background: var(--gold);
+      color: var(--navy);
+      box-shadow: 0 4px 12px rgba(242, 177, 52, 0.28);
+    }
+
+    .btn-gold:hover {
+      background: var(--gold-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-icon {
+      background: var(--navy-light);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 9px 12px;
+    }
+
+    .btn-icon:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .content {
+      padding: 26px 28px 48px;
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* Dashboard Cards */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: transform var(--transition), box-shadow var(--transition);
+    }
+
+    .stat-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      font-size: 26px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.5px;
+    }
+
+    .stat-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .stat-blue { color: var(--blue); }
+    .stat-red { color: var(--red); }
+    .stat-gold { color: var(--gold-hover); }
+
+    /* Progress Card */
+    .progress-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 22px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .progress-track {
+      height: 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--blue), #3b82f6, var(--gold));
+      border-radius: 999px;
+      transition: width 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+      width: 0%;
+    }
+
+    /* Controls Bar */
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+      min-width: 240px;
+      max-width: 420px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 11px 14px 11px 38px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+
+    .search-box input:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px var(--gold-soft);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .filter-chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    .chip:hover {
+      border-color: var(--text-muted);
+      color: var(--text);
+    }
+
+    .chip.active {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+
+    [data-theme="dark"] .chip.active {
+      background: var(--gold);
+      color: var(--navy);
+      border-color: var(--gold);
+    }
+
+    /* Houses Grid */
+    .houses-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 18px;
+    }
+
+    .house-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: transform var(--transition), box-shadow var(--transition);
+      position: relative;
+    }
+
+    .house-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .house-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .house-id {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 6px;
+      background: var(--gold-soft);
+      color: var(--gold-hover);
+      margin-bottom: 6px;
+    }
+
+    .house-family {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .house-street {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* Big Round Tick Button */
+    .tick-btn {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: none;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.18s ease, box-shadow 0.25s ease, background 0.2s ease;
+    }
+
+    .tick-btn.paid {
+      background: var(--blue);
+      color: #fff;
+      box-shadow: var(--blue-glow);
+    }
+
+    .tick-btn.unpaid {
+      background: var(--red);
+      color: #fff;
+      box-shadow: var(--red-glow);
+    }
+
+    .tick-btn:hover {
+      transform: scale(1.06);
+    }
+
+    .tick-btn.pop {
+      animation: pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes pop {
+      0% { transform: scale(0.82); }
+      50% { transform: scale(1.16); }
+      100% { transform: scale(1); }
+    }
+
+    .badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .badge-paid { background: var(--blue-soft); color: var(--blue); }
+    .badge-unpaid { background: var(--red-soft); color: var(--red); }
+    .badge-overdue { background: var(--red); color: #fff; }
+    .badge-owner { background: var(--gold-soft); color: var(--gold-hover); }
+
+    .house-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding: 12px;
+      background: var(--surface-alt);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    .meta-item span {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .meta-item strong {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .house-notes {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .house-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 4px;
+    }
+
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 12px;
+      border-radius: 8px;
+      flex: 1;
+    }
+
+    .btn-wa {
+      background: var(--green-soft);
+      color: var(--green);
+      border: 1px solid rgba(22, 163, 74, 0.25);
+    }
+
+    .btn-wa:hover {
+      background: var(--green);
+      color: #fff;
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-outline:hover {
+      background: var(--surface-alt);
+    }
+
+    .btn-del {
+      background: var(--red-soft);
+      color: var(--red);
+      border: 1px solid rgba(220, 38, 38, 0.2);
+      flex: 0 0 auto;
+    }
+
+    .btn-del:hover {
+      background: var(--red);
+      color: #fff;
+    }
+
+    /* Empty State */
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 48px 20px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--text-muted);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 15, 30, 0.65);
+      backdrop-filter: blur(4px);
+      display: none;
+      place-items: center;
+      padding: 20px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: grid;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 24px;
+      box-shadow: var(--shadow-md);
+      animation: modalIn 0.2s ease;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .modal-header h2 {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: none;
+      font-size: 22px;
+      color: var(--text-muted);
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-group label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      border-color: var(--gold);
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 200;
+    }
+
+    .toast {
+      background: var(--navy);
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      border-left: 4px solid var(--gold);
+      animation: toastIn 0.25s ease;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 900px) {
+      body { flex-direction: column; }
+      .sidebar {
+        width: 100%;
+        height: auto;
+        position: static;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 18px;
+      }
+      .brand { padding: 0; border: none; margin: 0; }
+      .nav-section { display: none; }
+      .sidebar-footer { padding: 0; border: none; }
+      .content { padding: 18px; }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">CC</div>
+      <div class="brand-text">
+        <h1>Commander City</h1>
+        <span>Rent Management</span>
+      </div>
+    </div>
+
+    <div class="nav-section">
+      <button class="nav-btn active" onclick="setFilter('all')">🏠 All Houses</button>
+      <button class="nav-btn" onclick="setFilter('unpaid')">🔴 Unpaid Rent</button>
+      <button class="nav-btn" onclick="setFilter('paid')">🔵 Paid Rent</button>
+      <button class="nav-btn" onclick="setFilter('owner')">👑 Own Houses</button>
+    </div>
+
+    <div class="sidebar-footer">
+      <button id="deleteAllBtn" class="danger-btn" onclick="handleDeleteAll()">Delete All Data</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div>
+          <div class="topbar-title">Community Dashboard</div>
+          <div class="topbar-sub" id="currentMonthLabel">Monthly Rent Overview</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="month-picker">
+          <label for="monthSelector">Month:</label>
+          <input type="month" id="monthSelector" />
+        </div>
+        <button class="btn btn-icon" id="themeToggle" onclick="toggleTheme()" title="Toggle Dark/Light Mode">🌙</button>
+        <button class="btn btn-gold" onclick="openModal()">+ Add House</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <section class="stats-grid" id="statsGrid"></section>
+
+      <section class="progress-card">
+        <div class="progress-header">
+          <span>Monthly Rent Collection Progress</span>
+          <span id="progressPercent">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </section>
+
+      <section class="controls">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="searchInput" placeholder="Search family, house #, phone, or street..." />
+        </div>
+
+        <div class="filter-chips" id="filterChips">
+          <button class="chip active" data-filter="all" onclick="setFilter('all')">All</button>
+          <button class="chip" data-filter="unpaid" onclick="setFilter('unpaid')">Unpaid</button>
+          <button class="chip" data-filter="paid" onclick="setFilter('paid')">Paid</button>
+          <button class="chip" data-filter="owner" onclick="setFilter('owner')">Own houses</button>
+        </div>
+      </section>
+
+      <section class="houses-grid" id="housesGrid"></section>
+    </main>
+  </div>
+
+  <!-- Add / Edit Modal -->
+  <div class="modal-backdrop" id="houseModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">Add New House</h2>
+        <button class="close-btn" onclick="closeModal()">&times;</button>
+      </div>
+
+      <form id="houseForm" onsubmit="saveHouse(event)">
+        <input type="hidden" id="houseId" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label>House Number *</label>
+            <input type="text" id="houseNumber" required placeholder="e.g. A-101" />
+          </div>
+          <div class="form-group">
+            <label>Street / Block *</label>
+            <input type="text" id="street" required placeholder="e.g. Block A, Street 2" />
+          </div>
+          <div class="form-group">
+            <label>Family Name *</label>
+            <input type="text" id="familyName" required placeholder="e.g. Tariq Mahmood" />
+          </div>
+          <div class="form-group">
+            <label>Phone (WhatsApp) *</label>
+            <input type="tel" id="phone" required placeholder="e.g. 03001234567" />
+          </div>
+          <div class="form-group">
+            <label>CNIC (Optional)</label>
+            <input type="text" id="cnic" placeholder="e.g. 35202-1234567-1" />
+          </div>
+          <div class="form-group">
+            <label>House Type *</label>
+            <select id="houseType" onchange="toggleRentFields()">
+              <option value="rented">Rented</option>
+              <option value="owner">Owner-occupied</option>
+            </select>
+          </div>
+          <div class="form-group" id="rentGroup">
+            <label>Monthly Rent (Rs.) *</label>
+            <input type="number" id="monthlyRent" min="0" placeholder="e.g. 45000" />
+          </div>
+          <div class="form-group" id="dueDayGroup">
+            <label>Rent Due Day (1–31) *</label>
+            <input type="number" id="dueDay" min="1" max="31" value="5" />
+          </div>
+          <div class="form-group">
+            <label>Family Members</label>
+            <input type="number" id="members" min="1" value="4" />
+          </div>
+          <div class="form-group full">
+            <label>Notes</label>
+            <textarea id="notes" rows="2" placeholder="Optional notes about tenant or property..."></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal()">Cancel</button>
+          <button type="submit" class="btn btn-gold">Save House</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    const STORAGE_KEY = 'commander_city_rent_v1';
+    const THEME_KEY = 'commander_city_theme_v1';
+
+    const SAMPLE_HOUSES = [
+      {
+        id: 'h1',
+        houseNumber: 'A-101',
+        street: 'Block A, Street 1',
+        familyName: 'Ahmed Raza',
+        phone: '03001234567',
+        cnic: '35202-4455667-1',
+        houseType: 'rented',
+        monthlyRent: 45000,
+        dueDay: 5,
+        members: 5,
+        notes: 'Pays via bank transfer.'
+      },
+      {
+        id: 'h2',
+        houseNumber: 'B-204',
+        street: 'Block B, Street 4',
+        familyName: 'Salman Khan',
+        phone: '03217654321',
+        cnic: '35201-9988776-3',
+        houseType: 'rented',
+        monthlyRent: 55000,
+        dueDay: 3,
+        members: 4,
+        notes: 'Corner house.'
+      },
+      {
+        id: 'h3',
+        houseNumber: 'C-12',
+        street: 'Block C, Main Blvd',
+        familyName: 'Commander Estate (Owner)',
+        phone: '03331122334',
+        cnic: '',
+        houseType: 'owner',
+        monthlyRent: 0,
+        dueDay: 5,
+        members: 6,
+        notes: 'Owner residence.'
+      },
+      {
+        id: 'h4',
+        houseNumber: 'A-108',
+        street: 'Block A, Street 2',
+        familyName: 'Usman Ghani',
+        phone: '03459876543',
+        cnic: '',
+        houseType: 'rented',
+        monthlyRent: 38000,
+        dueDay: 10,
+        members: 3,
+        notes: 'New tenant.'
+      }
+    ];
+
+    let state = {
+      houses: [],
+      payments: {} // { "YYYY-MM": { houseId: true/false } }
+    };
+
+    let currentFilter = 'all';
+    let currentMonth = getCurrentMonthKey();
+    let deleteConfirmTimer = null;
+
+    function getCurrentMonthKey() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      return `${y}-${m}`;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.houses)) {
+            state = {
+              houses: parsed.houses,
+              payments: parsed.payments || {}
+            };
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Could not load from localStorage:', e);
+      }
+
+      // Initialize with sample data
+      state = {
+        houses: JSON.parse(JSON.stringify(SAMPLE_HOUSES)),
+        payments: {
+          [currentMonth]: { h1: true }
+        }
+      };
+      saveState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Could not save to localStorage:', e);
+      }
+    }
+
+    function loadTheme() {
+      try {
+        const saved = localStorage.getItem(THEME_KEY);
+        if (saved === 'dark' || saved === 'light') {
+          document.documentElement.setAttribute('data-theme', saved);
+          document.getElementById('themeToggle').textContent = saved === 'dark' ? '☀️' : '🌙';
+        }
+      } catch (e) {}
+    }
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      document.getElementById('themeToggle').textContent = next === 'dark' ? '☀️' : '🌙';
+      try {
+        localStorage.setItem(THEME_KEY, next);
+      } catch (e) {}
+    }
+
+    function isPaid(houseId) {
+      return Boolean(state.payments[currentMonth] && state.payments[currentMonth][houseId]);
+    }
+
+    function isOverdue(house) {
+      if (house.houseType === 'owner' || isPaid(house.id)) return false;
+      const now = new Date();
+      const nowKey = getCurrentMonthKey();
+      if (currentMonth < nowKey) return true;
+      if (currentMonth > nowKey) return false;
+      return now.getDate() > Number(house.dueDay || 5);
+    }
+
+    function toggleRentStatus(houseId, btnEl) {
+      if (!state.payments[currentMonth]) state.payments[currentMonth] = {};
+      const next = !isPaid(houseId);
+      state.payments[currentMonth][houseId] = next;
+      saveState();
+
+      if (btnEl) {
+        btnEl.classList.remove('pop');
+        void btnEl.offsetWidth;
+        btnEl.classList.add('pop');
+      }
+
+      showToast(next ? 'Marked paid' : 'Marked unpaid');
+      render();
+    }
+
+    function formatRs(num) {
+      return 'Rs. ' + Number(num || 0).toLocaleString('en-PK');
+    }
+
+    function formatWhatsAppUrl(house) {
+      let digits = String(house.phone || '').replace(/\D/g, '');
+      if (digits.startsWith('0')) digits = '92' + digits.slice(1);
+      const monthName = new Date(currentMonth + '-01').toLocaleString('en-US', { month: 'long', year: 'numeric' });
+      const msg = `Assalam-o-Alaikum ${house.familyName}, this is a gentle reminder from Commander City management regarding the rent for House ${house.houseNumber} for ${monthName} (${formatRs(house.monthlyRent)}). Kindly let us know once submitted. Thank you!`;
+      return `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('.chip').forEach(c => {
+        c.classList.toggle('active', c.dataset.filter === filter);
+      });
+      document.querySelectorAll('.nav-btn').forEach((b, idx) => {
+        const map = ['all', 'unpaid', 'paid', 'owner'];
+        b.classList.toggle('active', map[idx] === filter);
+      });
+      renderHouses();
+    }
+
+    function renderStats() {
+      const totalHouses = state.houses.length;
+      const rentedHouses = state.houses.filter(h => h.houseType === 'rented');
+      const paidHouses = rentedHouses.filter(h => isPaid(h.id));
+      const unpaidHouses = rentedHouses.filter(h => !isPaid(h.id));
+
+      const expected = rentedHouses.reduce((sum, h) => sum + Number(h.monthlyRent || 0), 0);
+      const collected = paidHouses.reduce((sum, h) => sum + Number(h.monthlyRent || 0), 0);
+      const pending = expected - collected;
+      const pct = expected > 0 ? Math.round((collected / expected) * 100) : 0;
+
+      document.getElementById('statsGrid').innerHTML = `
+        <div class="stat-card">
+          <div class="stat-label">Total Houses</div>
+          <div class="stat-value">${totalHouses}</div>
+          <div class="stat-sub">${rentedHouses.length} rented · ${totalHouses - rentedHouses.length} own</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Rent Received</div>
+          <div class="stat-value stat-blue">${paidHouses.length}</div>
+          <div class="stat-sub">Houses paid this month</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Rent Pending</div>
+          <div class="stat-value stat-red">${unpaidHouses.length}</div>
+          <div class="stat-sub">Houses awaiting payment</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Collected / Expected</div>
+          <div class="stat-value stat-gold" style="font-size:20px">${formatRs(collected)}</div>
+          <div class="stat-sub">of ${formatRs(expected)} expected</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Pending Amount</div>
+          <div class="stat-value stat-red" style="font-size:20px">${formatRs(pending)}</div>
+          <div class="stat-sub">Remaining to collect</div>
+        </div>
+      `;
+
+      document.getElementById('progressPercent').textContent = `${pct}%`;
+      document.getElementById('progressFill').style.width = `${pct}%`;
+    }
+
+    function renderHouses() {
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      const filtered = state.houses.filter(h => {
+        const matchesSearch =
+          !query ||
+          h.familyName.toLowerCase().includes(query) ||
+          h.houseNumber.toLowerCase().includes(query) ||
+          h.phone.toLowerCase().includes(query) ||
+          h.street.toLowerCase().includes(query);
+
+        if (!matchesSearch) return false;
+        if (currentFilter === 'owner') return h.houseType === 'owner';
+        if (currentFilter === 'paid') return h.houseType === 'rented' && isPaid(h.id);
+        if (currentFilter === 'unpaid') return h.houseType === 'rented' && !isPaid(h.id);
+        return true;
+      });
+
+      const grid = document.getElementById('housesGrid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="empty-state">No houses match your current search or filter.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(h => {
+        const isOwner = h.houseType === 'owner';
+        const paid = isPaid(h.id);
+        const overdue = isOverdue(h);
+
+        return `
+          <article class="house-card">
+            <div class="house-top">
+              <div>
+                <span class="house-id">${escapeHtml(h.houseNumber)}</span>
+                <div class="house-family">${escapeHtml(h.familyName)}</div>
+                <div class="house-street">${escapeHtml(h.street)}</div>
+              </div>
+              ${isOwner ? '' : `
+                <button
+                  class="tick-btn ${paid ? 'paid' : 'unpaid'}"
+                  onclick="toggleRentStatus('${h.id}', this)"
+                  title="${paid ? 'Mark as unpaid' : 'Mark as paid'}"
+                  aria-label="${paid ? 'Paid' : 'Unpaid'}"
+                >
+                  ${paid
+                    ? '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>'
+                    : '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>'
+                  }
+                </button>
+              `}
+            </div>
+
+            <div class="badges">
+              ${isOwner
+                ? '<span class="badge badge-owner">Owner house</span>'
+                : paid
+                  ? '<span class="badge badge-paid">Paid</span>'
+                  : '<span class="badge badge-unpaid">Unpaid</span>'
+              }
+              ${overdue ? '<span class="badge badge-overdue">Overdue</span>' : ''}
+            </div>
+
+            <div class="house-meta">
+              <div class="meta-item">
+                <span>Monthly Rent</span>
+                <strong>${isOwner ? 'Excluded' : formatRs(h.monthlyRent)}</strong>
+              </div>
+              <div class="meta-item">
+                <span>Due Day</span>
+                <strong>${isOwner ? '—' : `Day ${h.dueDay} of month`}</strong>
+              </div>
+              <div class="meta-item">
+                <span>Phone</span>
+                <strong>${escapeHtml(h.phone)}</strong>
+              </div>
+              <div class="meta-item">
+                <span>Family Members</span>
+                <strong>${h.members || 1}</strong>
+              </div>
+            </div>
+
+            ${h.notes ? `<div class="house-notes">“${escapeHtml(h.notes)}”</div>` : ''}
+
+            <div class="house-actions">
+              ${!isOwner ? `<a class="btn btn-sm btn-wa" href="${formatWhatsAppUrl(h)}" target="_blank" rel="noopener">💬 Remind</a>` : ''}
+              <button class="btn btn-sm btn-outline" onclick="openModal('${h.id}')">✏️ Edit</button>
+              <button class="btn btn-sm btn-del" onclick="deleteHouse('${h.id}')" title="Delete house">🗑️</button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function render() {
+      const label = new Date(currentMonth + '-01').toLocaleString('en-US', { month: 'long', year: 'numeric' });
+      document.getElementById('currentMonthLabel').textContent = `Rent Overview — ${label}`;
+      renderStats();
+      renderHouses();
+    }
+
+    function openModal(id = null) {
+      const form = document.getElementById('houseForm');
+      form.reset();
+      document.getElementById('houseId').value = id || '';
+      document.getElementById('modalTitle').textContent = id ? 'Edit House' : 'Add New House';
+
+      if (id) {
+        const h = state.houses.find(x => x.id === id);
+        if (h) {
+          document.getElementById('houseNumber').value = h.houseNumber;
+          document.getElementById('street').value = h.street;
+          document.getElementById('familyName').value = h.familyName;
+          document.getElementById('phone').value = h.phone;
+          document.getElementById('cnic').value = h.cnic || '';
+          document.getElementById('houseType').value = h.houseType;
+          document.getElementById('monthlyRent').value = h.monthlyRent || '';
+          document.getElementById('dueDay').value = h.dueDay || 5;
+          document.getElementById('members').value = h.members || 1;
+          document.getElementById('notes').value = h.notes || '';
+        }
+      }
+
+      toggleRentFields();
+      document.getElementById('houseModal').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('houseModal').classList.remove('open');
+    }
+
+    function toggleRentFields() {
+      const isOwner = document.getElementById('houseType').value === 'owner';
+      document.getElementById('rentGroup').style.display = isOwner ? 'none' : 'flex';
+      document.getElementById('dueDayGroup').style.display = isOwner ? 'none' : 'flex';
+      document.getElementById('monthlyRent').required = !isOwner;
+    }
+
+    function saveHouse(e) {
+      e.preventDefault();
+      const id = document.getElementById('houseId').value;
+      const houseType = document.getElementById('houseType').value;
+
+      const payload = {
+        id: id || 'h_' + Date.now(),
+        houseNumber: document.getElementById('houseNumber').value.trim(),
+        street: document.getElementById('street').value.trim(),
+        familyName: document.getElementById('familyName').value.trim(),
+        phone: document.getElementById('phone').value.trim(),
+        cnic: document.getElementById('cnic').value.trim(),
+        houseType,
+        monthlyRent: houseType === 'owner' ? 0 : Number(document.getElementById('monthlyRent').value || 0),
+        dueDay: houseType === 'owner' ? 5 : Number(document.getElementById('dueDay').value || 5),
+        members: Number(document.getElementById('members').value || 1),
+        notes: document.getElementById('notes').value.trim()
+      };
+
+      if (id) {
+        const idx = state.houses.findIndex(x => x.id === id);
+        if (idx !== -1) state.houses[idx] = payload;
+        showToast('House updated');
+      } else {
+        state.houses.unshift(payload);
+        showToast('House added');
+      }
+
+      saveState();
+      closeModal();
+      render();
+    }
+
+    function deleteHouse(id) {
+      state.houses = state.houses.filter(h => h.id !== id);
+      saveState();
+      showToast('House deleted');
+      render();
+    }
+
+    function handleDeleteAll() {
+      const btn = document.getElementById('deleteAllBtn');
+      if (!btn.classList.contains('confirming')) {
+        btn.classList.add('confirming');
+        btn.textContent = 'Tap again to confirm!';
+        clearTimeout(deleteConfirmTimer);
+        deleteConfirmTimer = setTimeout(() => {
+          btn.classList.remove('confirming');
+          btn.textContent = 'Delete All Data';
+        }, 3500);
+        return;
+      }
+
+      clearTimeout(deleteConfirmTimer);
+      btn.classList.remove('confirming');
+      btn.textContent = 'Delete All Data';
+      state = { houses: [], payments: {} };
+      saveState();
+      showToast('All data deleted');
+      render();
+    }
+
+    function showToast(message) {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 2600);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Init
+    loadTheme();
+    loadState();
+
+    const monthInput = document.getElementById('monthSelector');
+    monthInput.value = currentMonth;
+    monthInput.addEventListener('change', (e) => {
+      if (e.target.value) {
+        currentMonth = e.target.value;
+        render();
+      }
+    });
+
+    document.getElementById('searchInput').addEventListener('input', renderHouses);
+    document.getElementById('houseModal').addEventListener('click', (e) => {
+      if (e.target.id === 'houseModal') closeModal();
+    });
+
+    render();
+  </script>
+</body>
+</html>
