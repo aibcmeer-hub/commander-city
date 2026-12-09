@@ -1148,7 +1148,10 @@
       </div>
 
       <div id="loginHouseBox" style="display:none;">
-        <input type="text" id="houseLoginInput" class="login-field" placeholder="Enter your House # (e.g. H-101) or Phone" onkeydown="if(event.key==='Enter')loginAsHouse()" />
+        <select id="houseLoginSelect" class="login-field" onchange="document.getElementById('houseLoginInput').value=this.value">
+          <option value="">-- Select a House (Quick Login) --</option>
+        </select>
+        <input type="text" id="houseLoginInput" class="login-field" placeholder="Or type House # / Phone (e.g. H-101)" onkeydown="if(event.key==='Enter')loginAsHouse()" />
         <button class="btn btn-gold" style="width:100%;padding:11px;" onclick="loginAsHouse()">View My House Rent</button>
       </div>
 
@@ -1404,6 +1407,11 @@
       document.getElementById('loginCityBox').style.display = tab === 'city' ? 'block' : 'none';
       document.getElementById('loginHouseBox').style.display = tab === 'house' ? 'block' : 'none';
       document.getElementById('loginError').textContent = '';
+      if (tab === 'house') {
+        const sel = document.getElementById('houseLoginSelect');
+        sel.innerHTML = '<option value="">-- Select a House (Quick Login) --</option>' +
+          state.houses.map(h => `<option value="${escapeHtml(h.houseNumber)}">${escapeHtml(h.houseNumber)} — ${escapeHtml(h.familyName)}</option>`).join('');
+      }
     }
 
     function loginAsCity() {
@@ -2048,6 +2056,11 @@
       document.getElementById('loginCityBox').style.display = tab === 'city' ? 'block' : 'none';
       document.getElementById('loginHouseBox').style.display = tab === 'house' ? 'block' : 'none';
       document.getElementById('loginError').textContent = '';
+      if (tab === 'house') {
+        const sel = document.getElementById('houseLoginSelect');
+        sel.innerHTML = '<option value="">-- Select a House (Quick Login) --</option>' +
+          state.houses.map(h => `<option value="${escapeHtml(h.houseNumber)}">${escapeHtml(h.houseNumber)} — ${escapeHtml(h.familyName)}</option>`).join('');
+      }
     }
 
     function loginAsCity() {
