@@ -904,6 +904,62 @@
       #receiptModal { position: fixed; inset: 0; background: #fff; }
       .no-print { display: none !important; }
     }
+    .login-overlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, var(--navy-deep), var(--navy));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 20px;
+    }
+    .login-overlay.hidden { display: none; }
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .login-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 16px 0;
+    }
+    .login-tab {
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .login-tab.active {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+    .login-field {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 0.95rem;
+      margin-bottom: 12px;
+    }
+    body.owner-mode .sidebar,
+    body.owner-mode .progress-card,
+    body.owner-mode .controls,
+    body.owner-mode .reminder-banner,
+    body.owner-mode .city-only {
+      display: none !important;
+    }
   </style>
 </head>
 <body>
@@ -949,8 +1005,9 @@
           <input type="month" id="monthSelector" />
         </div>
         <button class="btn btn-icon" id="themeToggle" onclick="toggleTheme()" title="Toggle Dark/Light Mode">🌙</button>
-        <button class="btn btn-outline" onclick="openOwnerCheck()">🔑 Owner Check</button>
-        <button class="btn btn-gold" onclick="openModal()">+ Add House</button>
+        <button class="btn btn-outline city-only" onclick="openOwnerCheck()">🔑 Owner Check</button>
+        <button class="btn btn-gold city-only" onclick="openModal()">+ Add House</button>
+        <button class="btn btn-outline" onclick="logout()">🚪 Logout</button>
       </div>
     </header>
 
@@ -1070,6 +1127,35 @@
 
   <div class="toast-container" id="toastContainer"></div>
 
+  <div class="login-overlay" id="loginOverlay">
+    <div class="login-card">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
+        <div class="brand-logo">CC</div>
+        <div>
+          <h2 style="font-size:1.25rem;margin:0;">Commander City</h2>
+          <span style="font-size:0.82rem;color:var(--text-muted);">Rent Management Portal</span>
+        </div>
+      </div>
+
+      <div class="login-tabs">
+        <button class="login-tab active" id="tabCity" onclick="switchLoginTab('city')">🏢 City Owner</button>
+        <button class="login-tab" id="tabHouse" onclick="switchLoginTab('house')">🏠 House Owner</button>
+      </div>
+
+      <div id="loginCityBox">
+        <input type="password" id="cityPinInput" class="login-field" placeholder="Enter City Owner PIN (default: 1234)" onkeydown="if(event.key==='Enter')loginAsCity()" />
+        <button class="btn btn-gold" style="width:100%;padding:11px;" onclick="loginAsCity()">Login as City Owner</button>
+      </div>
+
+      <div id="loginHouseBox" style="display:none;">
+        <input type="text" id="houseLoginInput" class="login-field" placeholder="Enter your House # (e.g. H-101) or Phone" onkeydown="if(event.key==='Enter')loginAsHouse()" />
+        <button class="btn btn-gold" style="width:100%;padding:11px;" onclick="loginAsHouse()">View My House Rent</button>
+      </div>
+
+      <div id="loginError" style="color:var(--red);font-size:0.85rem;margin-top:10px;text-align:center;"></div>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="ownerCheckModal" onclick="if(event.target.id==='ownerCheckModal')closeOwnerCheck()">
     <div class="modal" style="max-width:440px">
       <div class="modal-header">
@@ -1170,6 +1256,8 @@
 
     let currentFilter = 'all';
     let currentMonth = getCurrentMonthKey();
+    let sessionRole = sessionStorage.getItem('cc_role') || '';
+    let sessionHouseQuery = sessionStorage.getItem('cc_house') || '';
     let deleteConfirmTimer = null;
 
     function getCurrentMonthKey() {
@@ -1308,6 +1396,71 @@
 
     function closeReceipt() {
       document.getElementById('receiptModal').classList.remove('open');
+    }
+
+    function switchLoginTab(tab) {
+      document.getElementById('tabCity').classList.toggle('active', tab === 'city');
+      document.getElementById('tabHouse').classList.toggle('active', tab === 'house');
+      document.getElementById('loginCityBox').style.display = tab === 'city' ? 'block' : 'none';
+      document.getElementById('loginHouseBox').style.display = tab === 'house' ? 'block' : 'none';
+      document.getElementById('loginError').textContent = '';
+    }
+
+    function loginAsCity() {
+      const pin = document.getElementById('cityPinInput').value.trim();
+      if (pin !== '1234') {
+        document.getElementById('loginError').textContent = 'Galat PIN! Default PIN: 1234';
+        return;
+      }
+      sessionRole = 'city';
+      sessionHouseQuery = '';
+      sessionStorage.setItem('cc_role', 'city');
+      sessionStorage.removeItem('cc_house');
+      applyRoleUI();
+    }
+
+    function loginAsHouse() {
+      const q = document.getElementById('houseLoginInput').value.trim();
+      if (!q) {
+        document.getElementById('loginError').textContent = 'Apna House # ya Phone number likhein.';
+        return;
+      }
+      const found = state.houses.some(h =>
+        h.houseNumber.toLowerCase() === q.toLowerCase() ||
+        (h.phone && h.phone.toLowerCase() === q.toLowerCase())
+      );
+      if (!found) {
+        document.getElementById('loginError').textContent = 'Yeh House # ya Phone record mein nahi mila.';
+        return;
+      }
+      sessionRole = 'house';
+      sessionHouseQuery = q;
+      sessionStorage.setItem('cc_role', 'house');
+      sessionStorage.setItem('cc_house', q);
+      applyRoleUI();
+    }
+
+    function logout() {
+      sessionRole = '';
+      sessionHouseQuery = '';
+      sessionStorage.removeItem('cc_role');
+      sessionStorage.removeItem('cc_house');
+      document.body.classList.remove('owner-mode');
+      document.getElementById('loginOverlay').classList.remove('hidden');
+      document.getElementById('cityPinInput').value = '';
+      document.getElementById('houseLoginInput').value = '';
+      document.getElementById('loginError').textContent = '';
+    }
+
+    function applyRoleUI() {
+      const overlay = document.getElementById('loginOverlay');
+      if (!sessionRole) {
+        overlay.classList.remove('hidden');
+        return;
+      }
+      overlay.classList.add('hidden');
+      document.body.classList.toggle('owner-mode', sessionRole === 'house');
+      render();
     }
 
     // Initialize with sample data
@@ -1474,6 +1627,49 @@
         filtered.sort((a, b) => (Number(b.rent) || 0) - (Number(a.rent) || 0));
       } else if (sortBy === 'rent-asc') {
         filtered.sort((a, b) => (Number(a.rent) || 0) - (Number(b.rent) || 0));
+      }
+
+      if (sessionRole === 'house') {
+        const myHouses = state.houses.filter(h =>
+          h.houseNumber.toLowerCase() === sessionHouseQuery.toLowerCase() ||
+          (h.phone && h.phone.toLowerCase() === sessionHouseQuery.toLowerCase())
+        );
+        const grid = document.getElementById('housesGrid');
+        document.getElementById('statsGrid').innerHTML = '';
+        if (myHouses.length === 0) {
+          grid.innerHTML = `<div class="empty-state">No house found for "${escapeHtml(sessionHouseQuery)}".</div>`;
+          return;
+        }
+        grid.innerHTML = myHouses.map(h => {
+          const isOwner = h.houseType === 'owner';
+          const paid = isPaid(h.id);
+          return `
+            <article class="house-card" style="max-width:460px;">
+              <div class="house-top">
+                <div>
+                  <span class="house-id">${escapeHtml(h.houseNumber)}</span>
+                  <div class="house-family">${escapeHtml(h.familyName)}</div>
+                  <div class="house-street">${escapeHtml(h.street)}</div>
+                </div>
+                ${isOwner ? '<span class="receipt-badge">Own House</span>' : `
+                  <span class="receipt-badge" style="${paid ? '' : 'background:var(--red-soft);color:var(--red);'}">
+                    ${paid ? '✅ Rent Received' : '⏳ Rent Pending'}
+                  </span>
+                `}
+              </div>
+              <div class="house-meta">
+                <div class="meta-item"><span>Monthly Rent</span><strong>${isOwner ? 'Own House' : formatRs(h.rent)}</strong></div>
+                <div class="meta-item"><span>Due Day</span><strong>${isOwner ? '—' : (h.dueDay ? h.dueDay + 'th' : '—')}</strong></div>
+              </div>
+              ${!isOwner && paid ? `
+                <div class="house-actions">
+                  <button class="btn btn-sm btn-outline" onclick="openReceipt('${h.id}')">🧾 View Receipt</button>
+                </div>
+              ` : ''}
+            </article>
+          `;
+        }).join('');
+        return;
       }
 
       const grid = document.getElementById('housesGrid');
@@ -1846,6 +2042,71 @@
       document.getElementById('receiptModal').classList.remove('open');
     }
 
+    function switchLoginTab(tab) {
+      document.getElementById('tabCity').classList.toggle('active', tab === 'city');
+      document.getElementById('tabHouse').classList.toggle('active', tab === 'house');
+      document.getElementById('loginCityBox').style.display = tab === 'city' ? 'block' : 'none';
+      document.getElementById('loginHouseBox').style.display = tab === 'house' ? 'block' : 'none';
+      document.getElementById('loginError').textContent = '';
+    }
+
+    function loginAsCity() {
+      const pin = document.getElementById('cityPinInput').value.trim();
+      if (pin !== '1234') {
+        document.getElementById('loginError').textContent = 'Galat PIN! Default PIN: 1234';
+        return;
+      }
+      sessionRole = 'city';
+      sessionHouseQuery = '';
+      sessionStorage.setItem('cc_role', 'city');
+      sessionStorage.removeItem('cc_house');
+      applyRoleUI();
+    }
+
+    function loginAsHouse() {
+      const q = document.getElementById('houseLoginInput').value.trim();
+      if (!q) {
+        document.getElementById('loginError').textContent = 'Apna House # ya Phone number likhein.';
+        return;
+      }
+      const found = state.houses.some(h =>
+        h.houseNumber.toLowerCase() === q.toLowerCase() ||
+        (h.phone && h.phone.toLowerCase() === q.toLowerCase())
+      );
+      if (!found) {
+        document.getElementById('loginError').textContent = 'Yeh House # ya Phone record mein nahi mila.';
+        return;
+      }
+      sessionRole = 'house';
+      sessionHouseQuery = q;
+      sessionStorage.setItem('cc_role', 'house');
+      sessionStorage.setItem('cc_house', q);
+      applyRoleUI();
+    }
+
+    function logout() {
+      sessionRole = '';
+      sessionHouseQuery = '';
+      sessionStorage.removeItem('cc_role');
+      sessionStorage.removeItem('cc_house');
+      document.body.classList.remove('owner-mode');
+      document.getElementById('loginOverlay').classList.remove('hidden');
+      document.getElementById('cityPinInput').value = '';
+      document.getElementById('houseLoginInput').value = '';
+      document.getElementById('loginError').textContent = '';
+    }
+
+    function applyRoleUI() {
+      const overlay = document.getElementById('loginOverlay');
+      if (!sessionRole) {
+        overlay.classList.remove('hidden');
+        return;
+      }
+      overlay.classList.add('hidden');
+      document.body.classList.toggle('owner-mode', sessionRole === 'house');
+      render();
+    }
+
     // Init
     loadTheme();
     loadState();
@@ -1864,7 +2125,7 @@
       if (e.target.id === 'houseModal') closeModal();
     });
 
-    render();
+    applyRoleUI();
   </script>
 </body>
 </html>
