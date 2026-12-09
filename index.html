@@ -949,6 +949,7 @@
           <input type="month" id="monthSelector" />
         </div>
         <button class="btn btn-icon" id="themeToggle" onclick="toggleTheme()" title="Toggle Dark/Light Mode">🌙</button>
+        <button class="btn btn-outline" onclick="openOwnerCheck()">🔑 Owner Check</button>
         <button class="btn btn-gold" onclick="openModal()">+ Add House</button>
       </div>
     </header>
@@ -1068,6 +1069,23 @@
   </div>
 
   <div class="toast-container" id="toastContainer"></div>
+
+  <div class="modal-backdrop" id="ownerCheckModal" onclick="if(event.target.id==='ownerCheckModal')closeOwnerCheck()">
+    <div class="modal" style="max-width:440px">
+      <div class="modal-header">
+        <h2>🔑 Owner Rent Check</h2>
+        <button class="close-btn" onclick="closeOwnerCheck()">&times;</button>
+      </div>
+      <p style="font-size:0.88rem;color:var(--text-muted);margin-bottom:12px;">
+        Apna House # ya Phone number daal kar check karein ke tenant se rent receive hua hai ya nahi.
+      </p>
+      <div style="display:flex;gap:8px;margin-bottom:14px;">
+        <input type="text" id="ownerCheckInput" placeholder="e.g. H-101 or 0300..." style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-alt);color:var(--text);" onkeydown="if(event.key==='Enter')runOwnerCheck()" />
+        <button class="btn btn-gold" onclick="runOwnerCheck()">Check</button>
+      </div>
+      <div id="ownerCheckResult"></div>
+    </div>
+  </div>
 
   <div class="modal-backdrop" id="receiptModal" onclick="if(event.target.id==='receiptModal')closeReceipt()">
     <div class="modal" style="max-width:440px">
@@ -1223,6 +1241,54 @@
       };
       reader.readAsText(file);
       event.target.value = '';
+    }
+
+    function openOwnerCheck() {
+      document.getElementById('ownerCheckInput').value = '';
+      document.getElementById('ownerCheckResult').innerHTML = '';
+      document.getElementById('ownerCheckModal').classList.add('open');
+      setTimeout(() => document.getElementById('ownerCheckInput').focus(), 50);
+    }
+
+    function closeOwnerCheck() {
+      document.getElementById('ownerCheckModal').classList.remove('open');
+    }
+
+    function runOwnerCheck() {
+      const q = document.getElementById('ownerCheckInput').value.trim().toLowerCase();
+      const resEl = document.getElementById('ownerCheckResult');
+      if (!q) {
+        resEl.innerHTML = `<div style="color:var(--red);font-size:0.88rem;">Please enter House # or Phone number.</div>`;
+        return;
+      }
+      const matches = state.houses.filter(h =>
+        h.houseNumber.toLowerCase().includes(q) || (h.phone && h.phone.toLowerCase().includes(q))
+      );
+      if (matches.length === 0) {
+        resEl.innerHTML = `<div style="color:var(--text-muted);font-size:0.9rem;">Koi house nahi mila.</div>`;
+        return;
+      }
+      const monthLabel = new Date(currentMonth + '-01').toLocaleString('en-US', { month: 'long', year: 'numeric' });
+      resEl.innerHTML = matches.map(h => {
+        if (h.houseType === 'owner') {
+          return `<div class="receipt-box"><strong>${escapeHtml(h.houseNumber)}</strong> — Own House (No Rent)</div>`;
+        }
+        const paid = isPaid(h.id);
+        return `
+          <div class="receipt-box">
+            <div class="receipt-row"><span>House #</span><strong>${escapeHtml(h.houseNumber)}</strong></div>
+            <div class="receipt-row"><span>Tenant</span><strong>${escapeHtml(h.familyName)}</strong></div>
+            <div class="receipt-row"><span>Month</span><strong>${monthLabel}</strong></div>
+            <div class="receipt-row"><span>Rent</span><strong>${formatRs(h.rent)}</strong></div>
+            <div class="receipt-row">
+              <span>Status</span>
+              <span class="receipt-badge" style="${paid ? '' : 'background:var(--red-soft);color:var(--red);'}">
+                ${paid ? '✅ PAID (Received)' : '⏳ UNPAID (Pending)'}
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     function openReceipt(id) {
@@ -1711,6 +1777,54 @@
       };
       reader.readAsText(file);
       event.target.value = '';
+    }
+
+    function openOwnerCheck() {
+      document.getElementById('ownerCheckInput').value = '';
+      document.getElementById('ownerCheckResult').innerHTML = '';
+      document.getElementById('ownerCheckModal').classList.add('open');
+      setTimeout(() => document.getElementById('ownerCheckInput').focus(), 50);
+    }
+
+    function closeOwnerCheck() {
+      document.getElementById('ownerCheckModal').classList.remove('open');
+    }
+
+    function runOwnerCheck() {
+      const q = document.getElementById('ownerCheckInput').value.trim().toLowerCase();
+      const resEl = document.getElementById('ownerCheckResult');
+      if (!q) {
+        resEl.innerHTML = `<div style="color:var(--red);font-size:0.88rem;">Please enter House # or Phone number.</div>`;
+        return;
+      }
+      const matches = state.houses.filter(h =>
+        h.houseNumber.toLowerCase().includes(q) || (h.phone && h.phone.toLowerCase().includes(q))
+      );
+      if (matches.length === 0) {
+        resEl.innerHTML = `<div style="color:var(--text-muted);font-size:0.9rem;">Koi house nahi mila.</div>`;
+        return;
+      }
+      const monthLabel = new Date(currentMonth + '-01').toLocaleString('en-US', { month: 'long', year: 'numeric' });
+      resEl.innerHTML = matches.map(h => {
+        if (h.houseType === 'owner') {
+          return `<div class="receipt-box"><strong>${escapeHtml(h.houseNumber)}</strong> — Own House (No Rent)</div>`;
+        }
+        const paid = isPaid(h.id);
+        return `
+          <div class="receipt-box">
+            <div class="receipt-row"><span>House #</span><strong>${escapeHtml(h.houseNumber)}</strong></div>
+            <div class="receipt-row"><span>Tenant</span><strong>${escapeHtml(h.familyName)}</strong></div>
+            <div class="receipt-row"><span>Month</span><strong>${monthLabel}</strong></div>
+            <div class="receipt-row"><span>Rent</span><strong>${formatRs(h.rent)}</strong></div>
+            <div class="receipt-row">
+              <span>Status</span>
+              <span class="receipt-badge" style="${paid ? '' : 'background:var(--red-soft);color:var(--red);'}">
+                ${paid ? '✅ PAID (Received)' : '⏳ UNPAID (Pending)'}
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     function openReceipt(id) {
