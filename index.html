@@ -883,6 +883,21 @@
       font-weight: 700;
       font-size: 0.8rem;
     }
+    .reminder-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--gold-soft);
+      border: 1px solid var(--gold);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 18px;
+    }
+    .reminder-banner.show { display: flex; }
+    .reminder-banner-text strong { color: var(--text); }
+    .reminder-banner-text span { color: var(--text-muted); font-size: 0.88rem; display: block; }
     @media print {
       body * { visibility: hidden; }
       #receiptModal, #receiptModal * { visibility: visible; }
@@ -939,6 +954,14 @@
     </header>
 
     <main class="content">
+      <div class="reminder-banner" id="reminderBanner">
+        <div class="reminder-banner-text">
+          <strong id="reminderBannerTitle">🔔 10-Day Auto-Reminder Due</strong>
+          <span id="reminderBannerSub"></span>
+        </div>
+        <button class="btn btn-gold" onclick="sendNextDueReminder()">💬 Send Next Reminder</button>
+      </div>
+
       <section class="stats-grid" id="statsGrid"></section>
 
       <section class="progress-card">
@@ -1451,7 +1474,7 @@
 
             <div class="house-actions">
               ${!isOwner && paid ? `<button class="btn btn-sm btn-outline" onclick="openReceipt('${h.id}')">🧾 Receipt</button>` : ''}
-              ${!isOwner ? `<a class="btn btn-sm btn-wa" href="${formatWhatsAppUrl(h)}" target="_blank" rel="noopener">💬 Remind</a>` : ''}
+              ${!isOwner ? `<a class="btn btn-sm btn-wa" href="${formatWhatsAppUrl(h)}" target="_blank" rel="noopener" onclick="markReminded('${h.id}')">💬 Remind</a>` : ''}
               <button class="btn btn-sm btn-outline" onclick="openModal('${h.id}')">✏️ Edit</button>
               <button class="btn btn-sm btn-del" onclick="deleteHouse('${h.id}')" title="Delete house">🗑️</button>
             </div>
@@ -1460,10 +1483,52 @@
       }).join('');
     }
 
+    function getDueReminders() {
+      const now = Date.now();
+      const tenDaysMs = 10 * 24 * 60 * 60 * 1000;
+      if (!state.reminders) state.reminders = {};
+      return state.houses.filter(h => {
+        if (h.houseType !== 'rented' || isPaid(h.id)) return false;
+        const last = state.reminders[h.id] || 0;
+        return (now - last) >= tenDaysMs;
+      });
+    }
+
+    function markReminded(id) {
+      if (!state.reminders) state.reminders = {};
+      state.reminders[id] = Date.now();
+      saveState();
+      renderReminderBanner();
+    }
+
+    function sendNextDueReminder() {
+      const due = getDueReminders();
+      if (due.length === 0) return;
+      const h = due[0];
+      markReminded(h.id);
+      window.open(formatWhatsAppUrl(h), '_blank', 'noopener');
+      showToast(`Reminder opened for ${h.houseNumber} (${h.familyName})`);
+    }
+
+    function renderReminderBanner() {
+      const due = getDueReminders();
+      const banner = document.getElementById('reminderBanner');
+      if (due.length === 0) {
+        banner.classList.remove('show');
+        return;
+      }
+      document.getElementById('reminderBannerTitle').textContent =
+        `🔔 10-Day Auto-Reminder Due (${due.length} ${due.length === 1 ? 'house' : 'houses'})`;
+      document.getElementById('reminderBannerSub').textContent =
+        `Next: ${due[0].houseNumber} — ${due[0].familyName} (Unpaid for 10+ days)`;
+      banner.classList.add('show');
+    }
+
     function render() {
       const label = new Date(currentMonth + '-01').toLocaleString('en-US', { month: 'long', year: 'numeric' });
       document.getElementById('currentMonthLabel').textContent = `Rent Overview — ${label}`;
       renderStats();
+      renderReminderBanner();
       renderHouses();
     }
 
