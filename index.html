@@ -817,6 +817,78 @@
       .content { padding: 18px; }
       .form-grid { grid-template-columns: 1fr; }
     }
+
+    /* Polish & New Options */
+    .stat-card, .house-card {
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+    .house-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+    }
+    .sort-select {
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+    }
+    .sidebar-tools {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .tool-btn {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: background var(--transition);
+    }
+    .tool-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+    .receipt-box {
+      background: var(--surface-alt);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin: 14px 0;
+    }
+    .receipt-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.92rem;
+    }
+    .receipt-row:last-child { border-bottom: none; }
+    .receipt-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--green-soft);
+      color: var(--green);
+      font-weight: 700;
+      font-size: 0.8rem;
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #receiptModal, #receiptModal * { visibility: visible; }
+      #receiptModal { position: fixed; inset: 0; background: #fff; }
+      .no-print { display: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -837,6 +909,12 @@
     </div>
 
     <div class="sidebar-footer">
+      <div class="sidebar-tools">
+        <button class="tool-btn" onclick="exportCSV()">📊 Export CSV (Excel)</button>
+        <button class="tool-btn" onclick="backupJSON()">💾 Backup Data</button>
+        <button class="tool-btn" onclick="document.getElementById('restoreInput').click()">📂 Restore Data</button>
+        <input type="file" id="restoreInput" accept=".json" style="display:none" onchange="restoreJSON(event)" />
+      </div>
       <button id="deleteAllBtn" class="danger-btn" onclick="handleDeleteAll()">Delete All Data</button>
     </div>
   </aside>
@@ -885,6 +963,14 @@
           <button class="chip" data-filter="paid" onclick="setFilter('paid')">Paid</button>
           <button class="chip" data-filter="owner" onclick="setFilter('owner')">Own houses</button>
         </div>
+
+        <select id="sortSelect" class="sort-select" onchange="renderHouses()">
+          <option value="default">Sort: Default</option>
+          <option value="house">Sort: House #</option>
+          <option value="unpaid">Sort: Unpaid First</option>
+          <option value="rent-desc">Sort: Rent (High-Low)</option>
+          <option value="rent-asc">Sort: Rent (Low-High)</option>
+        </select>
       </section>
 
       <section class="houses-grid" id="housesGrid"></section>
@@ -956,6 +1042,23 @@
   </div>
 
   <div class="toast-container" id="toastContainer"></div>
+
+  <div class="modal-backdrop" id="receiptModal" onclick="if(event.target.id==='receiptModal')closeReceipt()">
+    <div class="modal" style="max-width:440px">
+      <div class="modal-header">
+        <h2>🧾 Rent Receipt</h2>
+        <button class="close-btn no-print" onclick="closeReceipt()">&times;</button>
+      </div>
+      <div style="text-align:center;margin-bottom:8px;">
+        <strong>Commander City — Rent Management</strong>
+      </div>
+      <div class="receipt-box" id="receiptBody"></div>
+      <div class="modal-actions no-print" style="display:flex;gap:10px;justify-content:flex-end;">
+        <button class="btn btn-outline" onclick="closeReceipt()">Close</button>
+        <button class="btn btn-gold" onclick="window.print()">🖨️ Print / Save PDF</button>
+      </div>
+    </div>
+  </div>
 
   <script>
     const STORAGE_KEY = 'commander_city_rent_v1';
@@ -1049,7 +1152,73 @@
         console.warn('Could not load from localStorage:', e);
       }
 
-      // Initialize with sample data
+      function exportCSV() {
+      const rows = [['House #', 'Family / Tenant', 'Street', 'Phone', 'Type', 'Rent (Rs)', 'Due Day', 'Status (' + currentMonth + ')']];
+      state.houses.forEach(h => {
+        const status = h.houseType === 'owner' ? 'Owner' : (isPaid(h.id) ? 'Paid' : 'Unpaid');
+        rows.push([
+          h.houseNumber, h.familyName, h.street, h.phone,
+          h.houseType, h.rent || 0, h.dueDay || '', status
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`));
+      });
+      const csv = rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `commander-city-${currentMonth}.csv`;
+      a.click();
+      showToast('CSV exported!');
+    }
+
+    function backupJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `commander-city-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      showToast('Backup downloaded!');
+    }
+
+    function restoreJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed.houses)) throw new Error('Invalid');
+          state = parsed;
+          saveState();
+          render();
+          showToast('Data restored successfully!');
+        } catch {
+          showToast('Invalid backup file.');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function openReceipt(id) {
+      const h = state.houses.find(x => x.id === id);
+      if (!h) return;
+      const monthLabel = new Date(currentMonth + '-01').toLocaleString('en-US', { month: 'long', year: 'numeric' });
+      document.getElementById('receiptBody').innerHTML = `
+        <div class="receipt-row"><span>House #</span><strong>${escapeHtml(h.houseNumber)}</strong></div>
+        <div class="receipt-row"><span>Tenant</span><strong>${escapeHtml(h.familyName)}</strong></div>
+        <div class="receipt-row"><span>Street</span><strong>${escapeHtml(h.street)}</strong></div>
+        <div class="receipt-row"><span>Month</span><strong>${monthLabel}</strong></div>
+        <div class="receipt-row"><span>Amount Paid</span><strong>${formatRs(h.rent)}</strong></div>
+        <div class="receipt-row"><span>Status</span><span class="receipt-badge">PAID</span></div>
+      `;
+      document.getElementById('receiptModal').classList.add('open');
+    }
+
+    function closeReceipt() {
+      document.getElementById('receiptModal').classList.remove('open');
+    }
+
+    // Initialize with sample data
       state = {
         houses: JSON.parse(JSON.stringify(SAMPLE_HOUSES)),
         payments: {
@@ -1200,6 +1369,21 @@
         return true;
       });
 
+      const sortBy = document.getElementById('sortSelect')?.value || 'default';
+      if (sortBy === 'house') {
+        filtered.sort((a, b) => a.houseNumber.localeCompare(b.houseNumber, undefined, { numeric: true }));
+      } else if (sortBy === 'unpaid') {
+        filtered.sort((a, b) => {
+          const aUnpaid = a.houseType === 'rented' && !isPaid(a.id) ? 0 : 1;
+          const bUnpaid = b.houseType === 'rented' && !isPaid(b.id) ? 0 : 1;
+          return aUnpaid - bUnpaid;
+        });
+      } else if (sortBy === 'rent-desc') {
+        filtered.sort((a, b) => (Number(b.rent) || 0) - (Number(a.rent) || 0));
+      } else if (sortBy === 'rent-asc') {
+        filtered.sort((a, b) => (Number(a.rent) || 0) - (Number(b.rent) || 0));
+      }
+
       const grid = document.getElementById('housesGrid');
       if (filtered.length === 0) {
         grid.innerHTML = `<div class="empty-state">No houses match your current search or filter.</div>`;
@@ -1266,6 +1450,7 @@
             ${h.notes ? `<div class="house-notes">“${escapeHtml(h.notes)}”</div>` : ''}
 
             <div class="house-actions">
+              ${!isOwner && paid ? `<button class="btn btn-sm btn-outline" onclick="openReceipt('${h.id}')">🧾 Receipt</button>` : ''}
               ${!isOwner ? `<a class="btn btn-sm btn-wa" href="${formatWhatsAppUrl(h)}" target="_blank" rel="noopener">💬 Remind</a>` : ''}
               <button class="btn btn-sm btn-outline" onclick="openModal('${h.id}')">✏️ Edit</button>
               <button class="btn btn-sm btn-del" onclick="deleteHouse('${h.id}')" title="Delete house">🗑️</button>
@@ -1396,6 +1581,72 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
+    }
+
+    function exportCSV() {
+      const rows = [['House #', 'Family / Tenant', 'Street', 'Phone', 'Type', 'Rent (Rs)', 'Due Day', 'Status (' + currentMonth + ')']];
+      state.houses.forEach(h => {
+        const status = h.houseType === 'owner' ? 'Owner' : (isPaid(h.id) ? 'Paid' : 'Unpaid');
+        rows.push([
+          h.houseNumber, h.familyName, h.street, h.phone,
+          h.houseType, h.rent || 0, h.dueDay || '', status
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`));
+      });
+      const csv = rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `commander-city-${currentMonth}.csv`;
+      a.click();
+      showToast('CSV exported!');
+    }
+
+    function backupJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `commander-city-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      showToast('Backup downloaded!');
+    }
+
+    function restoreJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed.houses)) throw new Error('Invalid');
+          state = parsed;
+          saveState();
+          render();
+          showToast('Data restored successfully!');
+        } catch {
+          showToast('Invalid backup file.');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function openReceipt(id) {
+      const h = state.houses.find(x => x.id === id);
+      if (!h) return;
+      const monthLabel = new Date(currentMonth + '-01').toLocaleString('en-US', { month: 'long', year: 'numeric' });
+      document.getElementById('receiptBody').innerHTML = `
+        <div class="receipt-row"><span>House #</span><strong>${escapeHtml(h.houseNumber)}</strong></div>
+        <div class="receipt-row"><span>Tenant</span><strong>${escapeHtml(h.familyName)}</strong></div>
+        <div class="receipt-row"><span>Street</span><strong>${escapeHtml(h.street)}</strong></div>
+        <div class="receipt-row"><span>Month</span><strong>${monthLabel}</strong></div>
+        <div class="receipt-row"><span>Amount Paid</span><strong>${formatRs(h.rent)}</strong></div>
+        <div class="receipt-row"><span>Status</span><span class="receipt-badge">PAID</span></div>
+      `;
+      document.getElementById('receiptModal').classList.add('open');
+    }
+
+    function closeReceipt() {
+      document.getElementById('receiptModal').classList.remove('open');
     }
 
     // Init
