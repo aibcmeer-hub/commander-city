@@ -57,12 +57,24 @@
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
-      background: var(--bg);
+      background:
+        radial-gradient(circle at 12% 18%, rgba(242, 177, 52, 0.14), transparent 38%),
+        radial-gradient(circle at 88% 12%, rgba(37, 99, 235, 0.12), transparent 40%),
+        radial-gradient(circle at 75% 85%, rgba(20, 33, 61, 0.08), transparent 45%),
+        var(--bg);
+      background-attachment: fixed;
       color: var(--text);
       line-height: 1.5;
       min-height: 100vh;
       display: flex;
       transition: background var(--transition), color var(--transition);
+    }
+    [data-theme="dark"] body {
+      background:
+        radial-gradient(circle at 15% 20%, rgba(242, 177, 52, 0.12), transparent 40%),
+        radial-gradient(circle at 85% 15%, rgba(37, 99, 235, 0.18), transparent 42%),
+        linear-gradient(160deg, #090f1d 0%, #0f172a 100%);
+      background-attachment: fixed;
     }
 
     /* Sidebar */
@@ -907,7 +919,10 @@
     .login-overlay {
       position: fixed;
       inset: 0;
-      background: linear-gradient(135deg, var(--navy-deep), var(--navy));
+      background:
+        radial-gradient(circle at 20% 25%, rgba(242, 177, 52, 0.22), transparent 42%),
+        radial-gradient(circle at 80% 75%, rgba(37, 99, 235, 0.25), transparent 45%),
+        linear-gradient(135deg, #091124 0%, #14213d 55%, #1b2e54 100%);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -965,7 +980,14 @@
 <body>
   <aside class="sidebar">
     <div class="brand">
-      <div class="brand-logo">CC</div>
+            <div class="brand-logo" aria-label="Commander City Logo">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 21h18"/>
+          <path d="M5 21V7l7-4 7 4v14"/>
+          <path d="M9 21v-6h6v6"/>
+          <path d="M9 10h.01M15 10h.01"/>
+        </svg>
+      </div>
       <div class="brand-text">
         <h1>Commander City</h1>
         <span>Rent Management</span>
@@ -1130,7 +1152,14 @@
   <div class="login-overlay" id="loginOverlay">
     <div class="login-card">
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
-        <div class="brand-logo">CC</div>
+              <div class="brand-logo" aria-label="Commander City Logo">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 21h18"/>
+          <path d="M5 21V7l7-4 7 4v14"/>
+          <path d="M9 21v-6h6v6"/>
+          <path d="M9 10h.01M15 10h.01"/>
+        </svg>
+      </div>
         <div>
           <h2 style="font-size:1.25rem;margin:0;">Commander City</h2>
           <span style="font-size:0.82rem;color:var(--text-muted);">Rent Management Portal</span>
