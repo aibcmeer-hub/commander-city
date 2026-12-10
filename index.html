@@ -832,11 +832,18 @@
 
     /* Polish & New Options */
     .stat-card, .house-card {
-      transition: transform 0.22s ease, box-shadow 0.22s ease;
+      transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+    .stat-card {
+      border-top: 3px solid var(--gold);
     }
     .house-card:hover {
       transform: translateY(-3px);
       box-shadow: var(--shadow-md);
+      border-color: rgba(242, 177, 52, 0.45);
+    }
+    .topbar {
+      backdrop-filter: blur(12px);
     }
     .sort-select {
       padding: 8px 12px;
@@ -1745,6 +1752,7 @@
 
     function setFilter(filter) {
       currentFilter = filter;
+      visibleLimit = 50;
       document.querySelectorAll('.chip').forEach(c => {
         c.classList.toggle('active', c.dataset.filter === filter);
       });
@@ -1994,13 +2002,14 @@
         showToast('All rented houses are paid!');
         return;
       }
-      unpaid.forEach((h, i) => {
+      const batch = unpaid.slice(0, 10);
+      batch.forEach((h, i) => {
         markReminded(h.id);
         setTimeout(() => {
           window.open(formatWhatsAppUrl(h), '_blank', 'noopener');
         }, i * 350);
       });
-      showToast(`Opening WhatsApp reminders for ${unpaid.length} unpaid houses...`);
+      showToast(`Opening WhatsApp for ${batch.length} of ${unpaid.length} unpaid houses (batch of 10)...`);
     }
 
     function renderReminderBanner() {
@@ -2426,7 +2435,10 @@
       }
     });
 
-    document.getElementById('searchInput').addEventListener('input', renderHouses);
+    document.getElementById('searchInput').addEventListener('input', () => {
+      visibleLimit = 50;
+      renderHouses();
+    });
     document.getElementById('houseModal').addEventListener('click', (e) => {
       if (e.target.id === 'houseModal') closeModal();
     });
