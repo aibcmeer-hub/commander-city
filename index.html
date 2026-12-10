@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Commander City — Rent Management</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#14213d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <style>
     :root {
       --navy: #14213d;
@@ -1127,6 +1130,14 @@
         </div>
       </section>
 
+      <section class="progress-card city-only" id="analyticsCard" style="margin-top:16px;">
+        <div class="progress-header" style="margin-bottom:12px;">
+          <span>📊 6-Month Collection &amp; Defaulters</span>
+          <span id="defaultersBadge" style="font-size:0.82rem;color:var(--red);font-weight:700;"></span>
+        </div>
+        <div id="sixMonthChart" style="display:flex;align-items:flex-end;gap:10px;height:90px;padding-top:10px;"></div>
+      </section>
+
       <section class="controls">
         <div class="search-box">
           <span class="search-icon">🔍</span>
@@ -1282,7 +1293,11 @@
           <label style="font-size:0.85rem;font-weight:600;display:block;margin-bottom:4px;">Super Admin PIN</label>
           <input type="text" id="setSuperPin" class="login-field" style="margin-bottom:0;" />
         </div>
-        <button class="btn btn-gold" onclick="saveAdminSettings()">Save PINs</button>
+        <div>
+          <label style="font-size:0.85rem;font-weight:600;display:block;margin-bottom:4px;">☁️ Firebase Realtime DB URL (Optional Cloud Sync)</label>
+          <input type="url" id="setFirebaseUrl" class="login-field" style="margin-bottom:0;" placeholder="https://your-project.firebaseio.com" />
+        </div>
+        <button class="btn btn-gold" onclick="saveAdminSettings()">Save Settings</button>
       </div>
     </div>
   </div>
@@ -1607,6 +1622,7 @@
       const pins = getPins();
       document.getElementById('setCityPin').value = pins.city;
       document.getElementById('setSuperPin').value = pins.super;
+      document.getElementById('setFirebaseUrl').value = localStorage.getItem('cc_firebase_url') || '';
       document.getElementById('adminSettingsModal').classList.add('open');
     }
 
@@ -1617,14 +1633,17 @@
     function saveAdminSettings() {
       const c = document.getElementById('setCityPin').value.trim();
       const s = document.getElementById('setSuperPin').value.trim();
+      const fb = document.getElementById('setFirebaseUrl').value.trim();
       if (!c || !s) {
         showToast('Both PINs are required!');
         return;
       }
       localStorage.setItem('cc_city_pin', c);
       localStorage.setItem('cc_super_pin', s);
+      if (fb) localStorage.setItem('cc_firebase_url', fb);
+      else localStorage.removeItem('cc_firebase_url');
       closeAdminSettings();
-      showToast('PINs updated successfully!');
+      showToast('Settings saved!');
     }
 
     function loginAsCity() {
@@ -2043,10 +2062,43 @@
       banner.classList.add('show');
     }
 
+    function renderAnalytics() {
+      const chart = document.getElementById('sixMonthChart');
+      const defBadge = document.getElementById('defaultersBadge');
+      if (!chart || !defBadge) return;
+      const rented = state.houses.filter(h => h.houseType === 'rented');
+      const months = [];
+      const base = new Date(currentMonth + '-01');
+      for (let i = 5; i >= 0; i--) {
+        const d = new Date(base.getFullYear(), base.getMonth() - i, 1);
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        const label = d.toLocaleString('en-US', { month: 'short' });
+        const paidMap = (state.payments && state.payments[key]) || {};
+        const total = rented.reduce((s, h) => s + (paidMap[h.id] ? Number(h.rent) || 0 : 0), 0);
+        months.push({ label, total });
+      }
+      const maxVal = Math.max(...months.map(m => m.total), 1);
+      chart.innerHTML = months.map(m => {
+        const pct = Math.max(8, Math.round((m.total / maxVal) * 100));
+        return `
+          <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;">
+            <div style="width:100%;max-width:44px;height:${pct * 0.65}px;background:linear-gradient(180deg,var(--gold),var(--navy));border-radius:6px 6px 2px 2px;" title="${formatRs(m.total)}"></div>
+            <span style="font-size:0.75rem;color:var(--text-muted);font-weight:600;">${m.label}</span>
+          </div>
+        `;
+      }).join('');
+
+      const prevD = new Date(base.getFullYear(), base.getMonth() - 1, 1);
+      const prevKey = `${prevD.getFullYear()}-${String(prevD.getMonth() + 1).padStart(2, '0')}`;
+      const defaulters = rented.filter(h => !isPaid(h.id) && !(state.payments && state.payments[prevKey] && state.payments[prevKey][h.id])).length;
+      defBadge.textContent = defaulters > 0 ? `⚠️ ${defaulters} Defaulters (2+ Months Unpaid)` : '✅ 0 Multi-Month Defaulters';
+    }
+
     function render() {
       const label = new Date(currentMonth + '-01').toLocaleString('en-US', { month: 'long', year: 'numeric' });
       document.getElementById('currentMonthLabel').textContent = `Rent Overview — ${label}`;
       renderStats();
+      renderAnalytics();
       renderReminderBanner();
       renderHouses();
     }
@@ -2358,6 +2410,7 @@
       const pins = getPins();
       document.getElementById('setCityPin').value = pins.city;
       document.getElementById('setSuperPin').value = pins.super;
+      document.getElementById('setFirebaseUrl').value = localStorage.getItem('cc_firebase_url') || '';
       document.getElementById('adminSettingsModal').classList.add('open');
     }
 
@@ -2368,14 +2421,17 @@
     function saveAdminSettings() {
       const c = document.getElementById('setCityPin').value.trim();
       const s = document.getElementById('setSuperPin').value.trim();
+      const fb = document.getElementById('setFirebaseUrl').value.trim();
       if (!c || !s) {
         showToast('Both PINs are required!');
         return;
       }
       localStorage.setItem('cc_city_pin', c);
       localStorage.setItem('cc_super_pin', s);
+      if (fb) localStorage.setItem('cc_firebase_url', fb);
+      else localStorage.removeItem('cc_firebase_url');
       closeAdminSettings();
-      showToast('PINs updated successfully!');
+      showToast('Settings saved!');
     }
 
     function loginAsCity() {
