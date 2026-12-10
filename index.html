@@ -975,6 +975,45 @@
     body.owner-mode .city-only {
       display: none !important;
     }
+    @media (max-width: 768px) {
+      body { flex-direction: column; }
+      .sidebar {
+        width: 100%;
+        height: auto;
+        position: static;
+        padding: 14px 16px;
+      }
+      .sidebar-tools {
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+      .tool-btn { flex: 1 1 45%; text-align: center; }
+      .topbar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 14px 16px;
+      }
+      .topbar-actions {
+        width: 100%;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .stats-grid, .houses-grid { grid-template-columns: 1fr !important; }
+      .controls { flex-direction: column; align-items: stretch; }
+      .filter-chips { overflow-x: auto; padding-bottom: 4px; }
+    }
+    .super-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--gold), #ffd166);
+      color: var(--navy);
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
   </style>
 </head>
 <body>
@@ -1026,6 +1065,7 @@
           <label for="monthSelector">Month:</label>
           <input type="month" id="monthSelector" />
         </div>
+        <span id="roleBadge" class="super-badge" style="display:none;">👑 Super Admin</span>
         <button class="btn btn-icon" id="themeToggle" onclick="toggleTheme()" title="Toggle Dark/Light Mode">🌙</button>
         <button class="btn btn-outline city-only" onclick="openOwnerCheck()">🔑 Owner Check</button>
         <button class="btn btn-gold city-only" onclick="openModal()">+ Add House</button>
@@ -1166,13 +1206,14 @@
         </div>
       </div>
 
-      <div class="login-tabs">
+      <div class="login-tabs" style="grid-template-columns:1fr 1fr 1fr;">
         <button class="login-tab active" id="tabCity" onclick="switchLoginTab('city')">🏢 City Estate</button>
         <button class="login-tab" id="tabHouse" onclick="switchLoginTab('house')">🏠 House Owner</button>
+        <button class="login-tab" id="tabSuper" onclick="switchLoginTab('super')">👑 Super Admin</button>
       </div>
 
       <div id="loginCityBox">
-        <input type="password" id="cityPinInput" class="login-field" placeholder="Enter City Estate PIN (default: 1234)" onkeydown="if(event.key==='Enter')loginAsCity()" />
+        <input type="password" id="cityPinInput" class="login-field" placeholder="City Estate PIN (default: 1234)" onkeydown="if(event.key==='Enter')loginAsCity()" />
         <button class="btn btn-gold" style="width:100%;padding:11px;" onclick="loginAsCity()">Login as City Estate</button>
       </div>
 
@@ -1182,6 +1223,11 @@
         </select>
         <input type="text" id="houseLoginInput" class="login-field" placeholder="Or type House # / Phone (e.g. H-101)" onkeydown="if(event.key==='Enter')loginAsHouse()" />
         <button class="btn btn-gold" style="width:100%;padding:11px;" onclick="loginAsHouse()">View My House Rent</button>
+      </div>
+
+      <div id="loginSuperBox" style="display:none;">
+        <input type="password" id="superPinInput" class="login-field" placeholder="Super Admin PIN (default: 9999)" onkeydown="if(event.key==='Enter')loginAsSuper()" />
+        <button class="btn btn-gold" style="width:100%;padding:11px;" onclick="loginAsSuper()">Login as Super Admin</button>
       </div>
 
       <div id="loginError" style="color:var(--red);font-size:0.85rem;margin-top:10px;text-align:center;"></div>
@@ -1433,14 +1479,29 @@
     function switchLoginTab(tab) {
       document.getElementById('tabCity').classList.toggle('active', tab === 'city');
       document.getElementById('tabHouse').classList.toggle('active', tab === 'house');
+      document.getElementById('tabSuper').classList.toggle('active', tab === 'super');
       document.getElementById('loginCityBox').style.display = tab === 'city' ? 'block' : 'none';
       document.getElementById('loginHouseBox').style.display = tab === 'house' ? 'block' : 'none';
+      document.getElementById('loginSuperBox').style.display = tab === 'super' ? 'block' : 'none';
       document.getElementById('loginError').textContent = '';
       if (tab === 'house') {
         const sel = document.getElementById('houseLoginSelect');
         sel.innerHTML = '<option value="">-- Select a House (Quick Login) --</option>' +
           state.houses.map(h => `<option value="${escapeHtml(h.houseNumber)}">${escapeHtml(h.houseNumber)} — ${escapeHtml(h.familyName)}</option>`).join('');
       }
+    }
+
+    function loginAsSuper() {
+      const pin = document.getElementById('superPinInput').value.trim();
+      if (pin !== '9999') {
+        document.getElementById('loginError').textContent = 'Galat Super Admin PIN! Default: 9999';
+        return;
+      }
+      sessionRole = 'super';
+      sessionHouseQuery = '';
+      sessionStorage.setItem('cc_role', 'super');
+      sessionStorage.removeItem('cc_house');
+      applyRoleUI();
     }
 
     function loginAsCity() {
@@ -1497,6 +1558,9 @@
       }
       overlay.classList.add('hidden');
       document.body.classList.toggle('owner-mode', sessionRole === 'house');
+      document.getElementById('roleBadge').style.display = sessionRole === 'super' ? 'inline-flex' : 'none';
+      const delAllBtn = document.getElementById('deleteAllBtn');
+      if (delAllBtn) delAllBtn.style.display = sessionRole === 'super' ? 'block' : 'none';
       render();
     }
 
@@ -2082,14 +2146,29 @@
     function switchLoginTab(tab) {
       document.getElementById('tabCity').classList.toggle('active', tab === 'city');
       document.getElementById('tabHouse').classList.toggle('active', tab === 'house');
+      document.getElementById('tabSuper').classList.toggle('active', tab === 'super');
       document.getElementById('loginCityBox').style.display = tab === 'city' ? 'block' : 'none';
       document.getElementById('loginHouseBox').style.display = tab === 'house' ? 'block' : 'none';
+      document.getElementById('loginSuperBox').style.display = tab === 'super' ? 'block' : 'none';
       document.getElementById('loginError').textContent = '';
       if (tab === 'house') {
         const sel = document.getElementById('houseLoginSelect');
         sel.innerHTML = '<option value="">-- Select a House (Quick Login) --</option>' +
           state.houses.map(h => `<option value="${escapeHtml(h.houseNumber)}">${escapeHtml(h.houseNumber)} — ${escapeHtml(h.familyName)}</option>`).join('');
       }
+    }
+
+    function loginAsSuper() {
+      const pin = document.getElementById('superPinInput').value.trim();
+      if (pin !== '9999') {
+        document.getElementById('loginError').textContent = 'Galat Super Admin PIN! Default: 9999';
+        return;
+      }
+      sessionRole = 'super';
+      sessionHouseQuery = '';
+      sessionStorage.setItem('cc_role', 'super');
+      sessionStorage.removeItem('cc_house');
+      applyRoleUI();
     }
 
     function loginAsCity() {
@@ -2146,6 +2225,9 @@
       }
       overlay.classList.add('hidden');
       document.body.classList.toggle('owner-mode', sessionRole === 'house');
+      document.getElementById('roleBadge').style.display = sessionRole === 'super' ? 'inline-flex' : 'none';
+      const delAllBtn = document.getElementById('deleteAllBtn');
+      if (delAllBtn) delAllBtn.style.display = sessionRole === 'super' ? 'block' : 'none';
       render();
     }
 
