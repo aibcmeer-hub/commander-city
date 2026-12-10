@@ -1046,6 +1046,8 @@
     <div class="sidebar-footer">
       <div class="sidebar-tools">
         <button class="tool-btn" onclick="exportCSV()">📊 Export CSV (Excel)</button>
+        <button class="tool-btn super-only" onclick="document.getElementById('importCsvInput').click()">📥 Import CSV (400+)</button>
+        <input type="file" id="importCsvInput" accept=".csv" style="display:none" onchange="importCSV(event)" />
         <button class="tool-btn super-only" onclick="backupJSON()">💾 Backup Data</button>
         <button class="tool-btn super-only" onclick="document.getElementById('restoreInput').click()">📂 Restore Data</button>
         <input type="file" id="restoreInput" accept=".json" style="display:none" onchange="restoreJSON(event)" />
@@ -1124,6 +1126,9 @@
       </section>
 
       <section class="houses-grid" id="housesGrid"></section>
+      <div id="loadMoreWrap" style="text-align:center;margin-top:20px;display:none;">
+        <button class="btn btn-outline" id="loadMoreBtn" onclick="loadMoreHouses()">Load More</button>
+      </div>
     </main>
   </div>
 
@@ -1358,6 +1363,7 @@
 
     let currentFilter = 'all';
     let currentMonth = getCurrentMonthKey();
+    let visibleLimit = 50;
     let sessionRole = sessionStorage.getItem('cc_role') || '';
     let sessionHouseQuery = sessionStorage.getItem('cc_house') || '';
     let deleteConfirmTimer = null;
@@ -1386,7 +1392,45 @@
         console.warn('Could not load from localStorage:', e);
       }
 
-      function exportCSV() {
+      function loadMoreHouses() {
+      visibleLimit += 50;
+      renderHouses();
+    }
+
+    function importCSV(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const lines = e.target.result.split(/\r?\n/).filter(l => l.trim());
+        if (lines.length < 2) { showToast('CSV is empty.'); return; }
+        let added = 0;
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
+          if (!cols[0]) continue;
+          state.houses.push({
+            id: 'h_' + Date.now() + '_' + i,
+            houseNumber: cols[0],
+            familyName: cols[1] || 'Tenant',
+            street: cols[2] || '',
+            phone: cols[3] || '',
+            houseType: (cols[4] || '').toLowerCase() === 'owner' ? 'owner' : 'rented',
+            rent: Number(cols[5]) || 0,
+            dueDay: Number(cols[6]) || 10,
+            members: 1,
+            notes: ''
+          });
+          added++;
+        }
+        saveState();
+        render();
+        showToast(`Imported ${added} houses!`);
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function exportCSV() {
       const rows = [['House #', 'Family / Tenant', 'Street', 'Phone', 'Type', 'Rent (Rs)', 'Due Day', 'Status (' + currentMonth + ')']];
       state.houses.forEach(h => {
         const status = h.houseType === 'owner' ? 'Owner' : (isPaid(h.id) ? 'Paid' : 'Unpaid');
@@ -1830,12 +1874,24 @@
       }
 
       const grid = document.getElementById('housesGrid');
+      const loadWrap = document.getElementById('loadMoreWrap');
       if (filtered.length === 0) {
         grid.innerHTML = `<div class="empty-state">No houses match your current search or filter.</div>`;
+        if (loadWrap) loadWrap.style.display = 'none';
         return;
       }
 
-      grid.innerHTML = filtered.map(h => {
+      const toShow = filtered.slice(0, visibleLimit);
+      if (loadWrap) {
+        if (filtered.length > visibleLimit) {
+          loadWrap.style.display = 'block';
+          document.getElementById('loadMoreBtn').textContent = `Load More (Showing ${toShow.length} of ${filtered.length})`;
+        } else {
+          loadWrap.style.display = 'none';
+        }
+      }
+
+      grid.innerHTML = toShow.map(h => {
         const isOwner = h.houseType === 'owner';
         const paid = isPaid(h.id);
         const overdue = isOverdue(h);
@@ -2083,6 +2139,44 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
+    }
+
+    function loadMoreHouses() {
+      visibleLimit += 50;
+      renderHouses();
+    }
+
+    function importCSV(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const lines = e.target.result.split(/\r?\n/).filter(l => l.trim());
+        if (lines.length < 2) { showToast('CSV is empty.'); return; }
+        let added = 0;
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
+          if (!cols[0]) continue;
+          state.houses.push({
+            id: 'h_' + Date.now() + '_' + i,
+            houseNumber: cols[0],
+            familyName: cols[1] || 'Tenant',
+            street: cols[2] || '',
+            phone: cols[3] || '',
+            houseType: (cols[4] || '').toLowerCase() === 'owner' ? 'owner' : 'rented',
+            rent: Number(cols[5]) || 0,
+            dueDay: Number(cols[6]) || 10,
+            members: 1,
+            notes: ''
+          });
+          added++;
+        }
+        saveState();
+        render();
+        showToast(`Imported ${added} houses!`);
+      };
+      reader.readAsText(file);
+      event.target.value = '';
     }
 
     function exportCSV() {
