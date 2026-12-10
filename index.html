@@ -975,6 +975,9 @@
     body.owner-mode .city-only {
       display: none !important;
     }
+    body:not(.super-mode) .super-only {
+      display: none !important;
+    }
     @media (max-width: 768px) {
       body { flex-direction: column; }
       .sidebar {
@@ -1043,8 +1046,8 @@
     <div class="sidebar-footer">
       <div class="sidebar-tools">
         <button class="tool-btn" onclick="exportCSV()">📊 Export CSV (Excel)</button>
-        <button class="tool-btn" onclick="backupJSON()">💾 Backup Data</button>
-        <button class="tool-btn" onclick="document.getElementById('restoreInput').click()">📂 Restore Data</button>
+        <button class="tool-btn super-only" onclick="backupJSON()">💾 Backup Data</button>
+        <button class="tool-btn super-only" onclick="document.getElementById('restoreInput').click()">📂 Restore Data</button>
         <input type="file" id="restoreInput" accept=".json" style="display:none" onchange="restoreJSON(event)" />
       </div>
       <button id="deleteAllBtn" class="danger-btn" onclick="handleDeleteAll()">Delete All Data</button>
@@ -1067,6 +1070,7 @@
         </div>
         <span id="roleBadge" class="super-badge" style="display:none;">👑 Super Admin</span>
         <button class="btn btn-icon" id="themeToggle" onclick="toggleTheme()" title="Toggle Dark/Light Mode">🌙</button>
+        <button class="btn btn-outline super-only" onclick="openAdminSettings()">⚙️ Settings</button>
         <button class="btn btn-outline city-only" onclick="openOwnerCheck()">🔑 Owner Check</button>
         <button class="btn btn-gold city-only" onclick="openModal()">+ Add House</button>
         <button class="btn btn-outline" onclick="logout()">🚪 Logout</button>
@@ -1231,6 +1235,26 @@
       </div>
 
       <div id="loginError" style="color:var(--red);font-size:0.85rem;margin-top:10px;text-align:center;"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="adminSettingsModal" onclick="if(event.target.id==='adminSettingsModal')closeAdminSettings()">
+    <div class="modal" style="max-width:420px">
+      <div class="modal-header">
+        <h2>⚙️ Super Admin Settings</h2>
+        <button class="close-btn" onclick="closeAdminSettings()">&times;</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div>
+          <label style="font-size:0.85rem;font-weight:600;display:block;margin-bottom:4px;">City Estate PIN</label>
+          <input type="text" id="setCityPin" class="login-field" style="margin-bottom:0;" />
+        </div>
+        <div>
+          <label style="font-size:0.85rem;font-weight:600;display:block;margin-bottom:4px;">Super Admin PIN</label>
+          <input type="text" id="setSuperPin" class="login-field" style="margin-bottom:0;" />
+        </div>
+        <button class="btn btn-gold" onclick="saveAdminSettings()">Save PINs</button>
+      </div>
     </div>
   </div>
 
@@ -1493,8 +1517,8 @@
 
     function loginAsSuper() {
       const pin = document.getElementById('superPinInput').value.trim();
-      if (pin !== '9999') {
-        document.getElementById('loginError').textContent = 'Galat Super Admin PIN! Default: 9999';
+      if (pin !== getPins().super) {
+        document.getElementById('loginError').textContent = 'Galat Super Admin PIN!';
         return;
       }
       sessionRole = 'super';
@@ -1504,10 +1528,41 @@
       applyRoleUI();
     }
 
+    function getPins() {
+      return {
+        city: localStorage.getItem('cc_city_pin') || '1234',
+        super: localStorage.getItem('cc_super_pin') || '9999'
+      };
+    }
+
+    function openAdminSettings() {
+      const pins = getPins();
+      document.getElementById('setCityPin').value = pins.city;
+      document.getElementById('setSuperPin').value = pins.super;
+      document.getElementById('adminSettingsModal').classList.add('open');
+    }
+
+    function closeAdminSettings() {
+      document.getElementById('adminSettingsModal').classList.remove('open');
+    }
+
+    function saveAdminSettings() {
+      const c = document.getElementById('setCityPin').value.trim();
+      const s = document.getElementById('setSuperPin').value.trim();
+      if (!c || !s) {
+        showToast('Both PINs are required!');
+        return;
+      }
+      localStorage.setItem('cc_city_pin', c);
+      localStorage.setItem('cc_super_pin', s);
+      closeAdminSettings();
+      showToast('PINs updated successfully!');
+    }
+
     function loginAsCity() {
       const pin = document.getElementById('cityPinInput').value.trim();
-      if (pin !== '1234') {
-        document.getElementById('loginError').textContent = 'Galat PIN! Default PIN: 1234';
+      if (pin !== getPins().city) {
+        document.getElementById('loginError').textContent = 'Galat PIN!';
         return;
       }
       sessionRole = 'city';
@@ -1558,6 +1613,7 @@
       }
       overlay.classList.add('hidden');
       document.body.classList.toggle('owner-mode', sessionRole === 'house');
+      document.body.classList.toggle('super-mode', sessionRole === 'super');
       document.getElementById('roleBadge').style.display = sessionRole === 'super' ? 'inline-flex' : 'none';
       const delAllBtn = document.getElementById('deleteAllBtn');
       if (delAllBtn) delAllBtn.style.display = sessionRole === 'super' ? 'block' : 'none';
@@ -1842,7 +1898,7 @@
               ${!isOwner && paid ? `<button class="btn btn-sm btn-outline" onclick="openReceipt('${h.id}')">🧾 Receipt</button>` : ''}
               ${!isOwner ? `<a class="btn btn-sm btn-wa" href="${formatWhatsAppUrl(h)}" target="_blank" rel="noopener" onclick="markReminded('${h.id}')">💬 Remind</a>` : ''}
               <button class="btn btn-sm btn-outline" onclick="openModal('${h.id}')">✏️ Edit</button>
-              <button class="btn btn-sm btn-del" onclick="deleteHouse('${h.id}')" title="Delete house">🗑️</button>
+              <button class="btn btn-sm btn-del super-only" onclick="deleteHouse('${h.id}')" title="Delete house">🗑️</button>
             </div>
           </article>
         `;
@@ -2160,8 +2216,8 @@
 
     function loginAsSuper() {
       const pin = document.getElementById('superPinInput').value.trim();
-      if (pin !== '9999') {
-        document.getElementById('loginError').textContent = 'Galat Super Admin PIN! Default: 9999';
+      if (pin !== getPins().super) {
+        document.getElementById('loginError').textContent = 'Galat Super Admin PIN!';
         return;
       }
       sessionRole = 'super';
@@ -2171,10 +2227,41 @@
       applyRoleUI();
     }
 
+    function getPins() {
+      return {
+        city: localStorage.getItem('cc_city_pin') || '1234',
+        super: localStorage.getItem('cc_super_pin') || '9999'
+      };
+    }
+
+    function openAdminSettings() {
+      const pins = getPins();
+      document.getElementById('setCityPin').value = pins.city;
+      document.getElementById('setSuperPin').value = pins.super;
+      document.getElementById('adminSettingsModal').classList.add('open');
+    }
+
+    function closeAdminSettings() {
+      document.getElementById('adminSettingsModal').classList.remove('open');
+    }
+
+    function saveAdminSettings() {
+      const c = document.getElementById('setCityPin').value.trim();
+      const s = document.getElementById('setSuperPin').value.trim();
+      if (!c || !s) {
+        showToast('Both PINs are required!');
+        return;
+      }
+      localStorage.setItem('cc_city_pin', c);
+      localStorage.setItem('cc_super_pin', s);
+      closeAdminSettings();
+      showToast('PINs updated successfully!');
+    }
+
     function loginAsCity() {
       const pin = document.getElementById('cityPinInput').value.trim();
-      if (pin !== '1234') {
-        document.getElementById('loginError').textContent = 'Galat PIN! Default PIN: 1234';
+      if (pin !== getPins().city) {
+        document.getElementById('loginError').textContent = 'Galat PIN!';
         return;
       }
       sessionRole = 'city';
@@ -2225,6 +2312,7 @@
       }
       overlay.classList.add('hidden');
       document.body.classList.toggle('owner-mode', sessionRole === 'house');
+      document.body.classList.toggle('super-mode', sessionRole === 'super');
       document.getElementById('roleBadge').style.display = sessionRole === 'super' ? 'inline-flex' : 'none';
       const delAllBtn = document.getElementById('deleteAllBtn');
       if (delAllBtn) delAllBtn.style.display = sessionRole === 'super' ? 'block' : 'none';
